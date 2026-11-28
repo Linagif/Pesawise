@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="static/img/logo-dark.webp">
+    <img src="static/img/logo-light.webp" alt="PesaWise" width="360">
+  </picture>
+</p>
+
 # PesaWise: Student Budget Manager
 
 ![Tests](https://github.com/YOUR-USERNAME/PesaWise/actions/workflows/tests.yml/badge.svg)
@@ -66,7 +73,7 @@ These are the choices I would want to talk about in an interview.
 ## Testing
 
 ```bash
-python manage.py test        # 280 tests
+python manage.py test        # 300 tests
 ```
 
 Covers authentication, access control, end-to-end browser-script tests (real pages and real clicks in jsdom; run `npm install --no-save jsdom` to enable them locally), the service worker's privacy rules and the theme script (run in Node against mock browser APIs), colour contrast, every calculation (including zero and edge cases), data isolation, the parser (with invented

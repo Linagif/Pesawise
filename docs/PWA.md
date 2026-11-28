@@ -10,7 +10,7 @@ It is the same website and the same codebase.
 | Service worker | `templates/pwa/sw.js` (`/sw.js`) | Caches only static files and an offline page |
 | Offline page | `templates/pwa/offline.html` (`/offline/`) | Friendly message when there is no connection |
 | Install button + registration | `static/js/pwa.js` | Registers the worker; shows **Install app** when the browser allows it |
-| Icons | `static/pwa/*.png`, `tools/make_icons.py` | 192, 512, maskable 512, Apple touch icon, favicon |
+| Icons | `static/pwa/*.png`, `tools/make_brand.py` | 192, 512, maskable 512, Apple touch icon, favicon |
 
 ## Privacy design (important for a finance app)
 The service worker **never stores pages, data, exports or anything personal**. It caches only:
@@ -40,7 +40,7 @@ offline page).
 
 ## Maintenance
 - Change `PWA_VERSION` in `core/pwa.py` to make every installed copy drop its old cached files.
-- After editing the icon design, run `python tools/make_icons.py`.
+- After editing the icon design, run `python tools/make_brand.py`.
 
 ## Dark mode
 Pick **Light**, **Dark** or **Device default** from the theme menu in the top bar (top-right on the login pages), or from the

@@ -2,11 +2,11 @@
 
 Run with `python manage.py test -v 2`.
 
-**Result: 280 of 280 tests passed.**
+**Result: 300 of 300 tests passed.**
 
 | Test class | Tests |
 |---|---:|
-| accounts.test_demo.DemoDataQualityTests | 4 |
+| accounts.test_demo.DemoDataQualityTests | 5 |
 | accounts.test_demo.DemoSwitchTests | 2 |
 | accounts.test_demo.VisitorDemoTests | 7 |
 | accounts.tests.AccessControlTests | 2 |
@@ -34,14 +34,18 @@ Run with `python manage.py test -v 2`.
 | advisor.tests.AdvisorTests | 8 |
 | budgets.tests.BudgetTests | 11 |
 | core.test_assets.AssetTagTests | 4 |
+| core.test_brand.IconFileTests | 3 |
+| core.test_brand.LogoFileTests | 6 |
+| core.test_brand.LogoInPagesTests | 7 |
+| core.test_brand.PdfLogoTests | 2 |
 | core.test_pwa.ManifestTests | 5 |
 | core.test_pwa.ServiceWorkerBehaviourTests | 8 |
-| core.test_pwa.ServiceWorkerFileTests | 4 |
+| core.test_pwa.ServiceWorkerFileTests | 5 |
 | core.test_theme.ContrastTests | 4 |
 | core.test_theme.TemplateWiringTests | 9 |
 | core.test_theme.ThemeScriptBehaviourTests | 12 |
 | core.test_theme_e2e.ThemeEndToEndTests | 4 |
-| dashboard.tests.CalculationTests | 6 |
+| dashboard.tests.CalculationTests | 7 |
 | dashboard.tests.DashboardViewTests | 7 |
 | dashboard.tests.ExportTests | 8 |
 | expenses.tests.ExpenseTests | 13 |
@@ -55,6 +59,7 @@ Run with `python manage.py test -v 2`.
 ## Detail
 
 ### accounts.test_demo.DemoDataQualityTests
+- PASS: every page renders
 - PASS: health indicators all available
 - PASS: recommendations are sensible
 - PASS: review queue has three waiting messages and no dates in future
@@ -250,6 +255,32 @@ Run with `python manage.py test -v 2`.
 - PASS: missing file falls back to the plain url
 - PASS: url carries a content hash
 
+### core.test_brand.IconFileTests
+- PASS: maskable and apple icons are full bleed
+- PASS: regular icons have rounded transparent corners
+- PASS: sizes
+
+### core.test_brand.LogoFileTests
+- PASS: background is really transparent
+- PASS: dark logo is readable on dark backgrounds
+- PASS: files exist with sensible shape
+- PASS: files stay small for fast page loads
+- PASS: light logo is readable on light backgrounds
+- PASS: no stray specks left from the original jpeg
+
+### core.test_brand.LogoInPagesTests
+- PASS: every account page shows the logo
+- PASS: every image a page points to exists
+- PASS: readme logo files exist
+- PASS: sidebar uses the dark variant with alt text
+- PASS: sign in page has both variants with hashed urls and sizes
+- PASS: source artwork is kept so assets can be regenerated
+- PASS: theme swaps the variant
+
+### core.test_brand.PdfLogoTests
+- PASS: report pdf contains the logo image
+- PASS: report still works if the logo cannot be read
+
 ### core.test_pwa.ManifestTests
 - PASS: icons exist with the declared sizes
 - PASS: post not allowed
@@ -268,6 +299,7 @@ Run with `python manage.py test -v 2`.
 - PASS: updated scripts are never stuck behind an old cached copy
 
 ### core.test_pwa.ServiceWorkerFileTests
+- PASS: contains version and offline url
 - PASS: headers allow root scope and prompt updates
 - PASS: install button and instructions for signed in students
 - PASS: offline page is public and self contained
@@ -313,6 +345,7 @@ Run with `python manage.py test -v 2`.
 ### dashboard.tests.CalculationTests
 - PASS: available balance formula
 - PASS: decimal precision no float errors
+- PASS: negative balance allowed and flagged
 - PASS: period filters use correct dates
 - PASS: rounding half up
 - PASS: week and month ranges
@@ -423,6 +456,6 @@ Run with `python manage.py test -v 2`.
 ## Other checks
 - `python manage.py check` and `makemigrations --check`: no issues.
 - The whole suite also passes against PostgreSQL 16 (CI runs both SQLite and PostgreSQL).
-- Browser-script tests run the real scripts in Node (and, with jsdom installed, the real rendered pages with real clicks). Deliberately breaking them (a missing script tag, caching pages, an unreadable colour) makes them fail.
+- Browser-script tests run the real scripts in Node, and with jsdom installed the real rendered pages with real clicks. Deliberately breaking them (a missing script tag, caching pages, an unreadable colour, the wrong logo variant) makes them fail.
 - All test data is invented. No real names, phone numbers or M-Pesa messages are used.
-- Not covered here: visual review in real browsers and on phones (especially dark mode), load testing, and real-message parser validation.
+- Not covered here: visual review in real browsers and on phones, load testing, and real-message parser validation.

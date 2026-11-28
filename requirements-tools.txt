@@ -1,0 +1,5 @@
+# Only needed to regenerate the logo files with:  python tools/make_brand.py
+# (the app and its tests do NOT need these)
+Pillow>=10.0
+numpy>=1.26
+scipy>=1.11

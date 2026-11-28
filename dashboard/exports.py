@@ -41,6 +41,22 @@ def report_csv_response(ctx, user):
     return response
 
 
+def _pdf_logo(fallback_style, mm):
+    """The brand logo for the top of a report; the plain text title if the image is unavailable."""
+    from pathlib import Path
+
+    from django.conf import settings
+    from reportlab.platypus import Image as RLImage
+    from reportlab.platypus import Paragraph
+    path = Path(settings.BASE_DIR) / "static" / "img" / "logo-light.webp"
+    try:
+        image = RLImage(str(path), width=52 * mm, height=52 * mm * 203 / 720)
+        image.hAlign = "LEFT"
+        return image
+    except Exception:
+        return Paragraph("Pesa<font color='#f2b705'>Wise</font>", fallback_style)
+
+
 def report_pdf_response(ctx, user):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
@@ -60,7 +76,7 @@ def report_pdf_response(ctx, user):
             return f"KSh {v:,.2f}"
         return Paragraph(escape(str(v)), cell)          # escape(): user text can never break the PDF markup
 
-    story = [Paragraph("Pesa<font color='#f2b705'>Wise</font>", h1),
+    story = [_pdf_logo(h1, mm),
              Paragraph(f"<b>{escape(ctx['kind_label'])}</b>: {escape(period_text(ctx))}", styles["BodyText"]),
              Paragraph(f"Student: {escape(user.get_full_name() or user.username)} · Generated "
                        f"{timezone.localtime():%d %B %Y %H:%M} · Currency: KES", small), Spacer(1, 6)]

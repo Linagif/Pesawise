@@ -22,7 +22,7 @@
 {% with ns=request.resolver_match.namespace page=request.resolver_match.url_name %}
 <div class="offcanvas-lg offcanvas-start sidebar" tabindex="-1" id="sidebar" aria-label="Main menu">
   <div class="d-flex justify-content-between align-items-start">
-    <a class="brand" href="{% url 'dashboard:home' %}">Pesa<span>Wise</span></a>
+    <a class="brand" href="{% url 'dashboard:home' %}" aria-label="PesaWise home"><img class="brand-logo" src="{% asset 'img/logo-dark.webp' %}" alt="PesaWise" width="720" height="203"></a>
     <button type="button" class="btn-close btn-close-white d-lg-none m-3" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close"></button>
   </div>
   <div class="tagline">Know where your money goes.</div>

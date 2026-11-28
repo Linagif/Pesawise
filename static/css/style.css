@@ -30,6 +30,11 @@ a{color:var(--pw-link)}
 .topbar{position:sticky;top:0;z-index:100;background:var(--pw-topbar);backdrop-filter:blur(6px);border-bottom:1px solid var(--pw-line);padding:.6rem 1.25rem;display:flex;align-items:center;gap:.5rem;justify-content:space-between}
 .app-main{padding:1.5rem 1.25rem 3rem;max-width:1400px}
 .auth-wrap{max-width:460px;margin:4vh auto;padding:1rem}
+.auth-logo{display:block;text-align:center;margin-bottom:1rem}
+.auth-logo img{width:min(280px,80%);height:auto}
+.logo-dark{display:none}
+[data-bs-theme="dark"] .logo-light{display:none}
+[data-bs-theme="dark"] .logo-dark{display:inline-block}
 .auth-brand{font-weight:800;font-size:1.8rem;text-align:center;color:var(--pw-text)}.auth-brand span{color:var(--pw-gold)}
 
 /* surfaces */
@@ -66,7 +71,8 @@ a{color:var(--pw-link)}
 
 /* ---------- SIDEBAR (dark in both themes; loaded last so it wins over Bootstrap's offcanvas rules) ---------- */
 .sidebar{--bs-offcanvas-bg:#0b2e24;--bs-offcanvas-color:#d6e6de;background-color:#0b2e24;color:#d6e6de}
-.sidebar .brand{font-weight:800;font-size:1.35rem;color:#fff;text-decoration:none;padding:1.25rem 1.25rem .5rem;display:block}
+.sidebar .brand{font-weight:800;font-size:1.35rem;color:#fff;text-decoration:none;padding:1.1rem 1.25rem .35rem;display:block}
+.sidebar .brand-logo{width:190px;max-width:100%;height:auto;display:block}
 .sidebar .brand span{color:var(--pw-gold)}
 .sidebar .tagline{padding:0 1.25rem 1rem;font-size:.8rem;color:#8fb0a2}
 .sidebar .nav-link{color:#cfe0d8;padding:.55rem 1.25rem;display:flex;gap:.7rem;align-items:center;border-left:3px solid transparent;width:100%;text-align:left;background:none;border-top:0;border-right:0;border-bottom:0}

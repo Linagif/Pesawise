@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<div class="auth-brand mb-3">Pesa<span>Wise</span></div>
+{% include 'includes/_logo.html' %}
 <div class="card"><div class="card-body p-4">
   <h1 class="h4 mb-3">Log in</h1>
   <form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
