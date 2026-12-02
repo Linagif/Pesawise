@@ -29,12 +29,14 @@
   <nav class="nav flex-column flex-grow-1">
     <a class="nav-link {% if ns == 'dashboard' and page == 'home' %}active{% endif %}" href="{% url 'dashboard:home' %}"><i class="bi bi-speedometer2"></i>Dashboard</a>
     <a class="nav-link {% if ns == 'income' %}active{% endif %}" href="{% url 'income:list' %}"><i class="bi bi-wallet2"></i>Income</a>
+    <a class="nav-link {% if ns == 'wallets' %}active{% endif %}" href="{% url 'wallets:list' %}"><i class="bi bi-wallet"></i>Money Accounts</a>
     <a class="nav-link {% if ns == 'budgets' %}active{% endif %}" href="{% url 'budgets:list' %}"><i class="bi bi-pie-chart"></i>Budgets</a>
     <a class="nav-link {% if ns == 'expenses' %}active{% endif %}" href="{% url 'expenses:daily' %}"><i class="bi bi-receipt"></i>Daily Expenses</a>
     <a class="nav-link {% if ns == 'imports' %}active{% endif %}" href="{% url 'imports:paste' %}"><i class="bi bi-chat-text"></i>Import SMS</a>
     <a class="nav-link {% if ns == 'savings' %}active{% endif %}" href="{% url 'savings:list' %}"><i class="bi bi-piggy-bank"></i>Savings</a>
     <a class="nav-link {% if ns == 'dashboard' and page == 'reports' %}active{% endif %}" href="{% url 'dashboard:reports' %}"><i class="bi bi-bar-chart-line"></i>Reports</a>
-    <a class="nav-link {% if ns == 'advisor' %}active{% endif %}" href="{% url 'advisor:tips' %}"><i class="bi bi-heart-pulse"></i>Financial Health</a>
+    <a class="nav-link {% if ns == 'advisor' and page != 'assistant' %}active{% endif %}" href="{% url 'advisor:tips' %}"><i class="bi bi-heart-pulse"></i>Financial Health</a>
+    <a class="nav-link {% if ns == 'advisor' and page == 'assistant' %}active{% endif %}" href="{% url 'advisor:assistant' %}"><i class="bi bi-chat-dots"></i>AI Assistant</a>
     <a class="nav-link {% if ns == 'core' %}active{% endif %}" href="{% url 'core:list' %}"><i class="bi bi-tags"></i>Categories</a>
     <a class="nav-link {% if ns == 'accounts' %}active{% endif %}" href="{% url 'accounts:profile' %}"><i class="bi bi-person-circle"></i>Profile</a>
     <form method="post" action="{% url 'logout' %}" class="mt-auto mb-3">{% csrf_token %}

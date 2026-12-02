@@ -85,12 +85,39 @@ class DashboardViewTests(BaseTestCase):
 
     def test_all_report_kinds_render_and_use_own_data(self):
         self.income(100); self.expense(40); self.expense(9999, user=self.other)
-        for kind in ["daily", "weekly", "monthly", "income", "expense", "savings", "budget"]:
+        for kind in ["daily", "weekly", "monthly", "quarterly", "six_month", "yearly", "income", "expense", "savings", "budget"]:
             r = self.client.get(reverse("dashboard:reports"), {"kind": kind})
             self.assertEqual(r.status_code, 200, kind)
             self.assertEqual(r.context["expense_total"], D("40.00"), kind)
         r = self.client.get(reverse("dashboard:reports"), {"kind": "nonsense", "date": "garbage"})
         self.assertEqual(r.status_code, 200)                                      # bad input never crashes
+
+    def test_calendar_period_ranges_and_monthly_breakdown(self):
+        from datetime import date
+
+        self.expense(10, day=date(2025, 3, 31))
+        self.expense(20, day=date(2025, 4, 1))
+        self.expense(30, day=date(2025, 6, 30))
+        self.expense(40, day=date(2025, 7, 1))
+        self.income(70, day=date(2025, 4, 2))
+        self.contribute(self.goal(), 15, day=date(2025, 5, 12))
+
+        quarter = self.client.get(reverse("dashboard:reports"), {"kind": "quarterly", "date": "2025-05-15"})
+        self.assertEqual((quarter.context["start"], quarter.context["end"]), (date(2025, 4, 1), date(2025, 6, 30)))
+        self.assertEqual(quarter.context["expense_total"], D("50.00"))
+        self.assertEqual([m["label"] for m in quarter.context["per_month"]], ["Apr 2025", "May 2025", "Jun 2025"])
+        self.assertEqual(quarter.context["per_month"][0]["income"], D("70.00"))
+        self.assertEqual(quarter.context["per_month"][1]["savings"], D("15.00"))
+
+        half_year = self.client.get(reverse("dashboard:reports"), {"kind": "six_month", "date": "2025-08-15"})
+        self.assertEqual((half_year.context["start"], half_year.context["end"]), (date(2025, 7, 1), date(2025, 12, 31)))
+        self.assertEqual(half_year.context["expense_total"], D("40.00"))
+        self.assertEqual(len(half_year.context["per_month"]), 6)
+
+        year = self.client.get(reverse("dashboard:reports"), {"kind": "yearly", "date": "2025-06-15"})
+        self.assertEqual((year.context["start"], year.context["end"]), (date(2025, 1, 1), date(2025, 12, 31)))
+        self.assertEqual(year.context["expense_total"], D("100.00"))
+        self.assertEqual(len(year.context["per_month"]), 12)
 
     def test_empty_state_for_new_student(self):
         r = self.client.get(reverse("dashboard:home"))
@@ -134,12 +161,14 @@ class ExportTests(BaseTestCase):
         self.assertNotIn(",=HYPERLINK", text)
 
     def test_csv_for_every_report_kind(self):
-        for kind in ["daily", "weekly", "monthly", "income", "expense", "savings", "budget"]:
+        for kind in ["daily", "weekly", "monthly", "quarterly", "six_month", "yearly", "income", "expense", "savings", "budget"]:
             r = self.client.get(reverse("dashboard:report_csv"), {"kind": kind})
             self.assertEqual(r.status_code, 200, kind)
+            if kind in ("quarterly", "six_month", "yearly"):
+                self.assertIn("Monthly breakdown", r.content.decode("utf-8-sig"), kind)
 
     def test_pdf_is_a_real_pdf_for_every_kind(self):
-        for kind in ["daily", "weekly", "monthly", "income", "expense", "savings", "budget"]:
+        for kind in ["daily", "weekly", "monthly", "quarterly", "six_month", "yearly", "income", "expense", "savings", "budget"]:
             r = self.client.get(reverse("dashboard:report_pdf"), {"kind": kind})
             self.assertEqual(r.status_code, 200, kind)
             self.assertEqual(r["Content-Type"], "application/pdf")

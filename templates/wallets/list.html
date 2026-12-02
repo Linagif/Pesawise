@@ -1,0 +1,57 @@
+{% extends 'base.html' %}{% load money %}
+{% block title %}Money accounts{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div><h1 class="h3 mb-1">Money accounts</h1><p class="text-muted mb-0">Track balances across cash, bank, mobile money and savings.</p></div>
+  <div class="d-flex gap-2">
+    {% if accounts|length > 1 %}<a class="btn btn-outline-primary" href="{% url 'wallets:transfer' %}">Transfer money</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'wallets:add' %}"><i class="bi bi-plus-lg"></i> Add account</a>
+  </div>
+</div>
+{% if accounts %}<div class="card mb-3"><div class="card-body d-flex justify-content-between align-items-center"><span class="text-muted">Combined balance</span><strong class="h4 mb-0">{{ total_balance|kes }}</strong></div></div>{% endif %}
+<div class="alert alert-info py-2 small">Balances use the starting amount, linked income and expenses, account transfers, and manual adjustments. Older or imported transactions only affect an account when assigned to it.</div>
+{% if accounts %}
+<div class="row g-3">
+{% for account in accounts %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between gap-2">
+        <div><div class="small text-muted">{{ account.get_account_type_display }}</div><h2 class="h5 mb-1">{{ account.name }}</h2></div>
+        <div class="text-end"><div class="small text-muted">Current balance</div><div class="h4 mb-0">{{ account.balance|kes }}</div></div>
+      </div>
+      <div class="small text-muted mt-3">Starting balance: {{ account.opening_balance|kes }}</div>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        {% if accounts|length > 1 %}<a class="btn btn-sm btn-outline-primary" href="{% url 'wallets:transfer' %}?source={{ account.pk }}">Transfer from here</a>{% endif %}
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'wallets:adjust' account.pk %}">Adjust balance</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'wallets:edit' account.pk %}">Edit</a>
+        <a class="btn btn-sm btn-outline-danger" href="{% url 'wallets:delete' account.pk %}">Delete</a>
+      </div>
+      {% if account.transfer_history %}<details class="mt-3"><summary class="small">Transfer history ({{ account.transfer_history|length }})</summary>
+        <div class="table-responsive mt-2"><table class="table table-sm mb-0">
+          <tbody>{% for transfer in account.transfer_history %}
+          <tr><td>{{ transfer.date|date:"d M Y" }}<div class="small text-muted">{% if transfer.amount < 0 %}To{% else %}From{% endif %} {{ transfer.other_account }}</div></td>
+            <td class="text-end">{% if transfer.amount > 0 %}+{% endif %}{{ transfer.amount|kes }}</td></tr>
+          {% endfor %}</tbody>
+        </table></div>
+      </details>{% endif %}
+      {% with adjustments=account.balance_adjustments.all %}
+      {% if adjustments %}<details class="mt-3"><summary class="small">Adjustment history ({{ adjustments|length }})</summary>
+        <div class="table-responsive mt-2"><table class="table table-sm mb-0">
+          <tbody>{% for adjustment in adjustments %}
+          <tr><td>{{ adjustment.adjustment_date|date:"d M Y" }}<div class="small text-muted">{{ adjustment.description }}</div></td>
+            <td class="text-end">{{ adjustment.amount|kes }}</td><td class="text-end text-nowrap">
+              <a class="small" href="{% url 'wallets:adjustment_edit' adjustment.pk %}">Edit</a>
+              <a class="small text-danger ms-2" href="{% url 'wallets:adjustment_delete' adjustment.pk %}">Delete</a>
+            </td></tr>
+          {% endfor %}</tbody>
+        </table></div>
+      </details>{% endif %}
+      {% endwith %}
+    </div></div>
+  </div>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty">No money accounts yet. Add one to start tracking balances.<br><a class="btn btn-primary mt-3" href="{% url 'wallets:add' %}">Add your first account</a></div>
+{% endif %}
+{% endblock %}

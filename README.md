@@ -29,8 +29,10 @@ Recommendations · M-Pesa review screen · a downloaded PDF report. (Use the dem
 | Area | Highlights |
 |---|---|
 | **Everyday tracking** | Income (regular or irregular), monthly budgets, a one-tap **quick-add expense** on every page, savings goals with contribution history |
-| **Dashboard & reports** | Summary cards, five Chart.js charts, seven report types, **CSV and PDF export** |
+| **Money accounts** | Track cash, bank, mobile-money and savings balances from opening amounts, linked income/expenses and manual adjustments |
+| **Dashboard & reports** | Summary cards, five Chart.js charts, ten report types with daily-to-yearly periods, **CSV and PDF export** |
 | **Financial Health** | Net cash flow, savings rate, essential vs discretionary split, emergency-fund coverage, month-on-month category changes, small purchases that add up, recurring-payment detection |
+| **AI financial assistant** | Optional assistant using an operator-controlled private LLM endpoint; consent-gated aggregate financial context, with no saved chat history |
 | **What-if simulator** | "Can I afford KSh 60,000?", "Can I save KSh 10,000 a month?", "What if I cut food by KSh 1,500?", "What if my income drops 20%?": answered from the student's own history, with assumptions and limitations shown |
 | **Recommendations** | Stored, evidence-backed suggestions with confidence, priority, review date, accept/dismiss/complete, feedback, and honest outcome tracking |
 | **M-Pesa SMS import** | Paste confirmation messages, review them, then save. Handles sent, received, till, paybill, withdraw, deposit, airtime and reversals, with fees recorded separately and duplicates blocked |
@@ -57,8 +59,8 @@ These are the choices I would want to talk about in an interview.
 8. **Idempotent import.** The M-Pesa transaction code is unique per student, so re-pasting never double-counts.
 9. **Data minimisation.** The importer keeps amount, fee, name, date and code, and drops phone numbers, account numbers, balances and the
    original message text.
-10. **Rule-based first.** No machine learning or external AI services. With a few weeks of data per student, transparent rules beat a model
-    that cannot be properly evaluated.
+10. **Rule-based first.** Financial calculations and recommendations remain transparent Python rules. An optional AI assistant is
+    disabled by default and can use only an operator-controlled private LLM endpoint after the user consents for that question.
 
 ## Security and privacy
 
@@ -73,7 +75,7 @@ These are the choices I would want to talk about in an interview.
 ## Testing
 
 ```bash
-python manage.py test        # 300 tests
+python manage.py test        # 317 tests, 6 skipped
 ```
 
 Covers authentication, access control, end-to-end browser-script tests (real pages and real clicks in jsdom; run `npm install --no-save jsdom` to enable them locally), the service worker's privacy rules and the theme script (run in Node against mock browser APIs), colour contrast, every calculation (including zero and edge cases), data isolation, the parser (with invented
@@ -115,15 +117,16 @@ suite on both SQLite and PostgreSQL.
 
 ```
 core/        categories, shared utilities, demo data          income/    income records
-accounts/    registration, profile, demo sandbox              budgets/   monthly budgets and limits
+accounts/    registration, profile, demo sandbox              wallets/   money accounts and balances
+budgets/     monthly budgets and limits
 expenses/    daily expense tracking                            savings/   goals and contributions
 dashboard/   calculation services, dashboard, reports, exports
-advisor/     analysis.py (health), simulator.py, recommendations.py, rules.py (alerts)
+advisor/     assistant.py (private LLM), analysis.py, simulator.py, recommendations.py, rules.py
 imports/     parser.py (M-Pesa SMS), services.py (review workflow)
 docs/        SRS, user guide, test results
 ```
 
 ## Not built yet (deliberately)
 
-Bank statement parsing and aggregator APIs, machine-learning forecasts and categorisation, an LLM coach, field-level encryption and a
+Bank statement parsing and aggregator APIs, machine-learning forecasts and categorisation, field-level encryption and a
 "delete all my data" button. These are the right next steps if the app is opened to real users.

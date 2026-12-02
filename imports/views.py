@@ -4,6 +4,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
 from core.models import Category
+from wallets.models import MoneyAccount
 
 from . import services
 from .forms import PasteForm
@@ -46,7 +47,8 @@ def review(request):
     cats = Category.objects.visible_to(request.user)
     return render(request, "imports/review.html", {
         "rows": rows, "expense_cats": cats.of_type(Category.EXPENSE).exclude(name=services.CHARGES_CATEGORY),
-        "income_cats": cats.of_type(Category.INCOME)})
+        "income_cats": cats.of_type(Category.INCOME),
+        "accounts": MoneyAccount.objects.filter(user=request.user)})
 
 
 @login_required

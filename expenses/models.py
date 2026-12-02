@@ -11,6 +11,8 @@ class Expense(models.Model):
     PAYMENT_CHOICES = [(CASH, "Cash"), (MPESA, "M-Pesa"), (BANK, "Bank"), (CARD, "Card"), (OTHER, "Other")]
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="expenses")
+    account = models.ForeignKey("wallets.MoneyAccount", null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="expense_transactions")
     category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="expenses")
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[positive_amount])
     description = models.CharField(max_length=200)
@@ -28,6 +30,8 @@ class Expense(models.Model):
         return f"{self.description} ({self.amount})"
 
     def clean(self):
+        if self.account_id and self.user_id and self.account.user_id != self.user_id:
+            raise ValidationError({"account": "Choose an account owned by you."})
         if self.category_id:
             if self.category.category_type != Category.EXPENSE:
                 raise ValidationError({"category": "Choose a valid expense category."})

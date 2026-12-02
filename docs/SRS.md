@@ -4,10 +4,13 @@
 **Purpose.** Specifies PesaWise, a web-based student personal finance and budgeting system (Python/Django, SQLite, Bootstrap 5, Chart.js).
 **Problem.** Students receive money irregularly (parents, casual jobs) and struggle to track what they receive, spend and save.
 **Objectives.** (1) record income from parents and other sources, (2) create monthly budgets, (3) record daily expenses, (4) categorize expenses,
-(5) calculate balances automatically, (6) monitor budget use, (7) track savings goals, (8) show charts and reports, (9) give basic rule-based tips.
+(5) calculate balances automatically, (6) monitor budget use, (7) track savings goals, (8) show charts and reports, (9) give rule-based tips,
+(10) optionally answer finance questions through a consent-gated private AI endpoint.
 
-**In scope:** individual student accounts; manual entry of income, expenses, budgets and savings; KES only; responsive web UI; rule-based advisor.
-**Out of scope / limitations:** Android, iOS, PWA; M-Pesa or bank integration; external AI/payment APIs; multi-currency; shared budgets; professional advice. PesaWise never stores PINs or bank credentials.
+**In scope:** individual student accounts; manual entry of income, expenses, budgets and savings; KES only; responsive web UI; rule-based advisor;
+optional operator-controlled, HTTPS AI endpoint using only aggregate records after per-question consent.
+**Out of scope / limitations:** Android, iOS, PWA; automatic bank integration; public third-party AI services; multi-currency; shared budgets; professional advice.
+PesaWise never stores PINs or bank credentials.
 
 **Users.** Student (end user). Administrator (Django admin, maintenance only).
 
@@ -19,8 +22,9 @@
 | FR-B1–B6 | One budget per month; category limits; total = sum of limits; actual vs limit, remaining, % used with progress bars; near-limit (≥80%) and over-limit (>100%) flags; copy previous budget |
 | FR-E1–E11 | Quick-add expense from every page; fields: amount, description, category, date (default today), payment method, planned/unplanned, notes; multiple per day; edit; delete with confirmation; filters + search; daily/weekly/monthly totals; automatic balance; overspending allowed but flagged; daily summary (total, count, highest, by category, remaining daily target); custom categories; duplicate-submission protection |
 | FR-S1–S4 | Savings goals (name, target, already saved, target date, description); contributions; history; progress %, remaining amount |
-| FR-D1–D5 | Dashboard cards, five Chart.js charts, recent transactions with search/filter, seven reports, everything from the student's own records |
+| FR-D1–D5 | Dashboard cards, five Chart.js charts, recent transactions with search/filter, daily through yearly reports, everything from the student's own records |
 | FR-V1–V3 | Rule-based tips from real data; no tip without enough data; not-professional-advice disclaimer |
+| FR-AI1–AI4 | Optional authenticated assistant; per-request user consent; send only user-scoped aggregate financial context to configured private endpoint; do not persist chat history or expose endpoint keys |
 
 ## 3. Non-functional requirements
 Security (hashing, CSRF, per-user filtering, 404 on foreign records, env-based secrets) · Privacy (no credentials) · Accuracy (Decimal, 2 d.p., ROUND_HALF_UP) ·

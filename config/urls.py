@@ -20,6 +20,7 @@ urlpatterns = [
     path("", include("core.pwa_urls")),
     path("", include("dashboard.urls")),
     path("income/", include("income.urls")),
+    path("wallets/", include("wallets.urls")),
     path("budgets/", include("budgets.urls")),
     path("expenses/", include("expenses.urls")),
     path("savings/", include("savings.urls")),

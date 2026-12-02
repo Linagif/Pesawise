@@ -1,15 +1,41 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.conf import settings
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from . import simulator as sim
+from .assistant import AssistantError, ask_private_endpoint, financial_snapshot
+from .assistant_forms import AssistantQuestionForm
 from .analysis import build_health_report
 from .forms import AffordForm, CutForm, IncomeChangeForm, SaveForm
 from .models import Recommendation
 from .recommendations import outcome, refresh_recommendations
 from .rules import generate_tips
+
+
+@login_required
+def assistant(request):
+    form = AssistantQuestionForm(request.POST or None)
+    snapshot = financial_snapshot(request.user)
+    answer = None
+    if request.method == "POST" and form.is_valid():
+        try:
+            answer = ask_private_endpoint(form.cleaned_data["question"].strip(), snapshot)
+        except AssistantError as exc:
+            form.add_error(None, str(exc))
+    chart = {
+        "categories": [row["category"] for row in snapshot["spending_by_category"]],
+        "category_values": [float(row["amount"]) for row in snapshot["spending_by_category"]],
+        "months": [row["month"] for row in snapshot["monthly_trend"]],
+        "income": [float(row["income"]) for row in snapshot["monthly_trend"]],
+        "expenses": [float(row["expenses"]) for row in snapshot["monthly_trend"]],
+    }
+    return render(request, "advisor/assistant.html", {
+        "form": form, "snapshot": snapshot, "answer": answer, "chart": chart,
+        "assistant_configured": bool(settings.FINANCIAL_ASSISTANT_ENDPOINT and settings.FINANCIAL_ASSISTANT_MODEL),
+    })
 
 
 @login_required

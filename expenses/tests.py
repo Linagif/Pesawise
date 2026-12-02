@@ -63,7 +63,7 @@ class ExpenseTests(BaseTestCase):
         monday = self.today - timedelta(days=self.today.weekday())
         self.expense(100, day=monday)
         self.expense(50, day=monday + timedelta(days=1)) if monday + timedelta(days=1) <= self.today else self.expense(50, day=monday)
-        old = self.today.replace(day=1) - timedelta(days=1)                   # last month
+        old = self.today.replace(day=1) - timedelta(days=7)                   # last month and outside this week
         self.expense(999, day=old)
         t = services.spend_totals(self.user, self.today)
         self.assertEqual(t["week"], D("150.00"))

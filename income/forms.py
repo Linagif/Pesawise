@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from core.forms import DATE_WIDGET, UserModelForm, style_fields
 from core.models import Category
+from wallets.models import MoneyAccount
 
 from .models import Income
 
@@ -10,13 +11,16 @@ from .models import Income
 class IncomeForm(UserModelForm):
     class Meta:
         model = Income
-        fields = ["source", "amount", "date_received", "description", "notes"]
+        fields = ["source", "amount", "date_received", "account", "description", "notes"]
         widgets = {"date_received": DATE_WIDGET(), "notes": forms.Textarea(attrs={"rows": 2})}
-        labels = {"source": "Income source", "date_received": "Date received"}
+        labels = {"source": "Income source", "date_received": "Date received", "account": "Deposit into"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["source"].queryset = Category.objects.visible_to(self.user).of_type(Category.INCOME)
+        self.fields["account"].queryset = MoneyAccount.objects.filter(user=self.user)
+        if self.fields["account"].queryset.exists() and not self.instance.pk:
+            self.fields["account"].required = True
         self.fields["amount"].widget.attrs.update({"step": "0.01", "min": "0.01", "inputmode": "decimal"})
         self.fields["date_received"].widget.attrs["max"] = timezone.localdate().isoformat()
         if not self.instance.pk:

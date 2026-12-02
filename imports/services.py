@@ -15,6 +15,7 @@ from django.utils import timezone
 from core.models import Category
 from expenses.models import Expense
 from income.models import Income
+from wallets.models import MoneyAccount
 
 from . import parser as p
 from .models import ImportedTransaction as IT
@@ -107,14 +108,14 @@ def apply_review(user, post):
             result["skipped"] += 1
         elif action == "save":
             try:
-                _save_row(user, row, post.get(f"category_{row.pk}"))
+                _save_row(user, row, post.get(f"category_{row.pk}"), post.get(f"account_{row.pk}"))
                 result["saved"] += 1
             except ValidationError as exc:
                 result["errors"].append(f"{row.reference}: {'; '.join(exc.messages)}")
     return result
 
 
-def _save_row(user, row, category_id):
+def _save_row(user, row, category_id, account_id=None):
     note = f"Imported from M-Pesa message {row.reference}"
     category = None
     if row.group in ("expense", "income"):
@@ -123,20 +124,31 @@ def _save_row(user, row, category_id):
             category = (Category.objects.visible_to(user).of_type(wanted).get(pk=int(category_id)))
         except (TypeError, ValueError, Category.DoesNotExist):
             raise ValidationError("Choose a category before saving.")
+    account = None
+    accounts_exist = MoneyAccount.objects.filter(user=user).exists()
+    if account_id:
+        try:
+            account = MoneyAccount.objects.get(pk=int(account_id), user=user)
+        except (TypeError, ValueError, MoneyAccount.DoesNotExist):
+            raise ValidationError("Choose one of your own money accounts.")
+    elif accounts_exist and (row.group in ("expense", "income") or row.charge > 0):
+        raise ValidationError("Choose the account used for this transaction.")
     with transaction.atomic():
         if row.group == "expense":
             e = Expense(user=user, category=category, amount=row.amount, description=row.description,
-                        expense_date=row.occurred_on, payment_method=Expense.MPESA, is_planned=True, notes=note)
+                        expense_date=row.occurred_on, payment_method=Expense.MPESA, is_planned=True, notes=note,
+                        account=account)
             e.full_clean(); e.save()
             row.expense = e
         elif row.group == "income":
             i = Income(user=user, source=category, amount=row.amount, description=row.description,
-                       date_received=row.occurred_on, notes=note)
+                       date_received=row.occurred_on, notes=note, account=account)
             i.full_clean(); i.save()
             row.income = i
         if row.charge > 0:       # the fee is a real cost, recorded separately so the main amount stays exact
             c = Expense(user=user, category=_charges_category(), amount=row.charge, description=f"M-Pesa charge ({row.reference})",
-                        expense_date=row.occurred_on, payment_method=Expense.MPESA, is_planned=True, notes=note)
+                        expense_date=row.occurred_on, payment_method=Expense.MPESA, is_planned=True, notes=note,
+                        account=account)
             c.full_clean(); c.save()
             row.charge_expense = c
         row.status, row.resolved_at = IT.IMPORTED, timezone.now()

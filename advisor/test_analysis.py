@@ -145,7 +145,7 @@ class RecurringTests(AnalysisBase):
 
     def test_essential_bill_is_labelled_and_worded_differently(self):
         for back in (0, 1, 2):
-            self.expense(3000, category="Rent", desc="Rent", day=self.past(back, 2))
+            self.expense(3000, category="Rent", desc="Rent", day=self.past(back, min(self.today.day, 2)))
         r = an.recurring_payments(self.user, self.today)[0]
         self.assertTrue(r["essential"])
         text = " ".join(i["text"] for i in an.build_health_report(self.user, self.today)["insights"])

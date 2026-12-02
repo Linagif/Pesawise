@@ -1,0 +1,87 @@
+{% extends 'base.html' %}{% load money %}
+{% block title %}AI Financial Assistant{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div><h1 class="h3 mb-1">AI Financial Assistant</h1><p class="text-muted mb-0">Ask about your records, spending, savings or budget.</p></div>
+  <a class="btn btn-outline-primary btn-sm" href="{% url 'dashboard:reports' %}?kind=monthly">Open financial reports</a>
+</div>
+<div class="alert alert-warning small">
+  For each question, PesaWise sends your question and an anonymized summary of your financial records to the private AI endpoint
+  configured by this site's administrator. It does not send transaction descriptions, account names, or your identity, and does not
+  save chat history. Do not include passwords, PINs, or other secrets in your question. Your question is not sent until you submit
+  with the consent box checked.
+</div>
+{% if not assistant_configured %}<div class="alert alert-info py-2">The site administrator has not configured the private AI endpoint yet. Your financial insights remain available below.</div>{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-xl-3"><div class="card card-body stat"><div class="label">Income this month</div><div class="value">{{ snapshot.income|kes }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card card-body stat"><div class="label">Expenses this month</div><div class="value">{{ snapshot.expenses|kes }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card card-body stat"><div class="label">Savings this month</div><div class="value">{{ snapshot.savings_contributions|kes }}</div></div></div>
+  <div class="col-6 col-xl-3"><div class="card card-body stat"><div class="label">Available balance</div><div class="value">{{ snapshot.available_balance|kes }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Spending by category this month</div><div class="card-body">
+    <div class="chart-box"><canvas id="assistantCategories" aria-label="Spending by category chart"></canvas></div>
+    {% if not snapshot.spending_by_category %}<p class="text-muted mb-0">No spending recorded this month.</p>{% endif %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Recent monthly trends</div><div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Month</th><th class="text-end">Income</th><th class="text-end">Expenses</th></tr></thead><tbody>
+      {% for month in snapshot.monthly_trend %}<tr><td>{{ month.month }}</td><td class="text-end">{{ month.income|kes }}</td><td class="text-end">{{ month.expenses|kes }}</td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+</div>
+<div class="card mb-3"><div class="card-header">Income and spending trend</div><div class="card-body"><div class="chart-box"><canvas id="assistantMonthlyTrend" aria-label="Monthly income and expense comparison"></canvas></div></div></div>
+{% if snapshot.budget %}<div class="card mb-3"><div class="card-header">Budget performance · {{ snapshot.budget.month }}</div><div class="card-body">
+  <div class="row g-2 mb-3"><div class="col-4"><div class="small text-muted">Allocated</div><strong>{{ snapshot.budget.allocated|kes }}</strong></div>
+    <div class="col-4"><div class="small text-muted">Used</div><strong>{{ snapshot.budget.actual|kes }}</strong></div>
+    <div class="col-4"><div class="small text-muted">Remaining</div><strong>{{ snapshot.budget.remaining|kes }}</strong></div></div>
+  {% for category in snapshot.budget.categories %}<div class="d-flex justify-content-between small"><span>{{ category.category }}</span><span>{{ category.actual|kes }} / {{ category.limit|kes }} · {{ category.status }}</span></div>{% endfor %}
+</div></div>{% endif %}
+{% if snapshot.savings_goals %}<div class="card mb-3"><div class="card-header">Savings-goal progress</div><div class="card-body">
+  {% for goal in snapshot.savings_goals %}<div class="{% if not forloop.last %}mb-3{% endif %}">
+    <div class="d-flex justify-content-between small"><span>Goal {{ forloop.counter }} · target {{ goal.target_date }}</span><span>{{ goal.progress }}%</span></div>
+    <div class="progress my-1" role="progressbar" aria-label="Savings goal {{ forloop.counter }} progress" aria-valuenow="{{ goal.progress }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar" style="width: {{ goal.progress }}%"></div>
+    </div>
+    <div class="small text-muted">{{ goal.current|kes }} saved of {{ goal.target|kes }} · {{ goal.remaining|kes }} remaining</div>
+  </div>{% endfor %}
+</div></div>{% endif %}
+{% if snapshot.rule_based_recommendations %}<div class="card mb-3"><div class="card-header">Financial insights from your records</div><div class="card-body">
+  {% for tip in snapshot.rule_based_recommendations %}<div class="alert alert-secondary py-2 mb-2"><strong>{{ tip.title }}.</strong> {{ tip.detail }}</div>{% endfor %}
+</div></div>{% endif %}
+
+<div class="card mb-3"><div class="card-header">Ask a question</div><div class="card-body">
+  <form method="post">{% csrf_token %}
+    <div class="mb-3"><label class="form-label" for="{{ form.question.id_for_label }}">Your question</label>
+      {{ form.question }}{% for error in form.question.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+    <div class="form-check mb-3">{{ form.consent }}<label class="form-check-label small" for="{{ form.consent.id_for_label }}">{{ form.consent.label }}</label>
+      {% for error in form.consent.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+    {% for error in form.non_field_errors %}<div class="alert alert-danger py-2">{{ error }}</div>{% endfor %}
+    <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i> Ask assistant</button>
+  </form>
+</div></div>
+
+{% if answer %}<div class="card mt-3"><div class="card-header">Assistant response</div><div class="card-body"><p class="mb-0" style="white-space:pre-wrap">{{ answer }}</p></div></div>{% endif %}
+{{ chart|json_script:"assistant-chart-data" }}
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const data = JSON.parse(document.getElementById("assistant-chart-data").textContent);
+const canvas = document.getElementById("assistantCategories");
+const palette = ["#0f6b4f", "#f2b705", "#2f80a8", "#b42318", "#7a5af8", "#e07a1f", "#4c9f70", "#c2417c"];
+if (data.categories.length) {
+  new Chart(canvas, {type: "doughnut", data: {
+    labels: data.categories,
+    datasets: [{data: data.category_values, backgroundColor: data.categories.map((_, i) => palette[i % palette.length])}]
+  }, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {position: "bottom"}}}});
+}
+new Chart(document.getElementById("assistantMonthlyTrend"), {type: "bar", data: {
+  labels: data.months,
+  datasets: [
+    {label: "Income", data: data.income, backgroundColor: "#0f6b4f"},
+    {label: "Expenses", data: data.expenses, backgroundColor: "#f2b705"}
+  ]
+}, options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {position: "bottom"}}}});
+</script>
+{% endblock %}

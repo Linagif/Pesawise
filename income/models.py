@@ -8,6 +8,8 @@ from core.validators import not_in_future, positive_amount
 
 class Income(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="incomes")
+    account = models.ForeignKey("wallets.MoneyAccount", null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="income_transactions")
     source = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="incomes")
     amount = models.DecimalField(max_digits=12, decimal_places=2, validators=[positive_amount])
     date_received = models.DateField(validators=[not_in_future])
@@ -22,6 +24,8 @@ class Income(models.Model):
         return f"{self.source} {self.amount} on {self.date_received}"
 
     def clean(self):
+        if self.account_id and self.user_id and self.account.user_id != self.user_id:
+            raise ValidationError({"account": "Choose an account owned by you."})
         if self.source_id:
             if self.source.category_type != Category.INCOME:
                 raise ValidationError({"source": "Choose a valid income source."})

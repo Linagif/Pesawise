@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "core",
     "accounts",
+    "wallets",
     "income",
     "budgets",
     "expenses",
@@ -122,9 +123,29 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard:home"
 LOGOUT_REDIRECT_URL = "login"
 
-# Password-reset emails are printed to the terminal in development.
-EMAIL_BACKEND = os.environ.get("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
-DEFAULT_FROM_EMAIL = "PesaWise <no-reply@pesawise.local>"
+# Keep the convenient terminal preview locally; production sends via SMTP by default.
+EMAIL_BACKEND = os.environ.get(
+    "DJANGO_EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend" if not DEBUG
+    else "django.core.mail.backends.console.EmailBackend",
+)
+EMAIL_HOST = os.environ.get("DJANGO_EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("DJANGO_EMAIL_PORT", "25"))
+EMAIL_HOST_USER = os.environ.get("DJANGO_EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("DJANGO_EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("DJANGO_EMAIL_USE_TLS")
+EMAIL_USE_SSL = env_bool("DJANGO_EMAIL_USE_SSL")
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured("Set only one of DJANGO_EMAIL_USE_TLS or DJANGO_EMAIL_USE_SSL.")
+DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "PesaWise <no-reply@pesawise.local>")
+
+# Optional OpenAI-compatible endpoint controlled by the operator. Financial data is sent
+# only after the user explicitly consents to each assistant request.
+FINANCIAL_ASSISTANT_ENDPOINT = os.environ.get("FINANCIAL_ASSISTANT_ENDPOINT", "")
+FINANCIAL_ASSISTANT_MODEL = os.environ.get("FINANCIAL_ASSISTANT_MODEL", "")
+FINANCIAL_ASSISTANT_API_KEY = os.environ.get("FINANCIAL_ASSISTANT_API_KEY", "")
+FINANCIAL_ASSISTANT_TIMEOUT = int(os.environ.get("FINANCIAL_ASSISTANT_TIMEOUT", "20"))
 
 from django.contrib.messages import constants as message_constants  # noqa: E402
 MESSAGE_TAGS = {message_constants.ERROR: "danger"}

@@ -12,6 +12,7 @@ from imports import parser as p
 from imports import services as isvc
 from imports.models import ImportedTransaction as IT
 from income.models import Income
+from wallets.models import MoneyAccount
 
 SENT = ("QAB1C2D3E4 Confirmed. Ksh850.00 sent to JOHN KAMAU 0712345678 on 14/11/25 at 2:15 PM. New M-PESA balance is "
         "Ksh1,234.56. Transaction cost, Ksh7.00. Amount you can transact within the day is 499,150.00.")
@@ -150,6 +151,32 @@ class ReviewWorkflowTests(BaseTestCase):
         self.assertEqual((fee.amount, fee.category.name), (D("7.00"), "Transaction charges"))
         self.assertEqual(self.row("QAB1C2D3E4").status, "IMPORTED")
         self.assertEqual(svc.total_expenses(self.user), D("857.00"))
+
+    def test_review_assigns_import_and_fee_to_selected_account(self):
+        account = MoneyAccount.objects.create(
+            user=self.user, name="M-Pesa", account_type=MoneyAccount.MOBILE_MONEY, opening_balance=D("1000.00"))
+        isvc.import_text(self.user, SENT)
+        row = self.row("QAB1C2D3E4")
+        result = isvc.apply_review(self.user, {
+            f"action_{row.pk}": "save", f"category_{row.pk}": self.food, f"account_{row.pk}": account.pk,
+        })
+
+        self.assertEqual(result["saved"], 1)
+        self.assertEqual(Expense.objects.get(description="Sent to JOHN KAMAU").account, account)
+        self.assertEqual(Expense.objects.get(description__startswith="M-Pesa charge").account, account)
+
+    def test_review_rejects_another_users_account(self):
+        account = MoneyAccount.objects.create(
+            user=self.other, name="Other M-Pesa", account_type=MoneyAccount.MOBILE_MONEY, opening_balance=D("10.00"))
+        isvc.import_text(self.user, SENT)
+        row = self.row("QAB1C2D3E4")
+        result = isvc.apply_review(self.user, {
+            f"action_{row.pk}": "save", f"category_{row.pk}": self.food, f"account_{row.pk}": account.pk,
+        })
+
+        self.assertEqual(result["saved"], 0)
+        self.assertIn("Choose one of your own money accounts.", result["errors"][0])
+        self.assertEqual(Expense.objects.count(), 0)
 
     def test_nothing_is_saved_without_a_choice_or_with_later(self):
         isvc.import_text(self.user, SENT)

@@ -46,12 +46,17 @@ class RegistrationLoginTests(TestCase):
         User.objects.create_user("sam", "s@example.com", "Tr1cky-Passw0rd!")
         self.client.post(reverse("password_reset"), {"email": "s@example.com"})
         self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ["s@example.com"])
+        self.assertIn("sam", message.body)
+        self.assertIn("/accounts/reset/", message.body)
+        self.assertNotIn("Tr1cky-Passw0rd!", message.body)
 
 
 class AccessControlTests(TestCase):
     def test_every_private_page_requires_login(self):
         names = ["dashboard:home", "dashboard:reports", "income:list", "income:add", "budgets:list", "budgets:create",
-                 "expenses:list", "expenses:daily", "expenses:add", "savings:list", "savings:add", "advisor:tips",
+                 "wallets:list", "expenses:list", "expenses:daily", "expenses:add", "savings:list", "savings:add", "advisor:tips",
                  "core:list", "accounts:profile"]
         for n in names:
             r = self.client.get(reverse(n))

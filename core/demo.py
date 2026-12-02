@@ -70,6 +70,8 @@ def populate_demo(user, today=None):
         for d in (6, 13, 20, 27):
             spend(back, d, "Internet and airtime", 100, "Airtime")
         spend(back, 16, "Personal care", 350, "Haircut")
+    if today.day == 1:
+        spend(0, 1, "Rent", 3000, "Rent")
     # many small purchases in the last 3 weeks
     for i, (amt, what) in enumerate([(50, "Mandazi"), (70, "Tea and snack"), (60, "Chapati"), (90, "Juice"), (50, "Mandazi"),
                                      (80, "Samosas"), (60, "Tea"), (70, "Snack"), (50, "Mandazi"), (90, "Juice"), (60, "Chapati")]):

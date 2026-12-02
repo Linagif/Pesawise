@@ -6,7 +6,7 @@
     <a class="btn btn-primary btn-sm" href="{% url 'dashboard:report_pdf' %}?{{ request.GET.urlencode }}"><i class="bi bi-file-earmark-pdf"></i> Download PDF</a></div></div>
 <form method="get" class="card card-body mb-3 no-print"><div class="row g-2 align-items-end">
   <div class="col-md-3"><label class="form-label small mb-0" for="kind">Report</label><select name="kind" id="kind" class="form-select">{% for k, label in kinds %}<option value="{{ k }}" {% if k == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
-  <div class="col-6 col-md-3" data-for="daily weekly monthly budget"><label class="form-label small mb-0" for="date">Day in the period</label><input type="date" class="form-control" id="date" name="date" value="{{ anchor|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}"></div>
+  <div class="col-6 col-md-3" data-for="daily weekly monthly quarterly six_month yearly budget"><label class="form-label small mb-0" for="date">Choose a date in the period</label><input type="date" class="form-control" id="date" name="date" value="{{ anchor|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}"></div>
   <div class="col-6 col-md-3" data-for="income expense savings"><label class="form-label small mb-0" for="start">From</label><input type="date" class="form-control" id="start" name="start" value="{{ start|date:'Y-m-d' }}"></div>
   <div class="col-6 col-md-3" data-for="income expense savings"><label class="form-label small mb-0" for="end">To</label><input type="date" class="form-control" id="end" name="end" value="{{ end|date:'Y-m-d' }}"></div>
   <div class="col-md-2"><button class="btn btn-primary w-100">Show</button></div></div></form>
@@ -18,17 +18,35 @@
   <div class="col-6 col-lg-3"><div class="card card-body stat {% if net < 0 %}neg{% endif %}"><div class="label">Left over in this period</div><div class="value">{{ net|kes }}</div></div></div>
 </div>
 
-{% if kind == 'budget' %}
+{% if show_budget %}
   {% if prog %}<div class="card mb-3"><div class="card-header">Budget performance: {{ budget.label }}</div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Category</th><th class="text-end">Limit</th><th class="text-end">Actual</th><th class="text-end">Remaining</th><th class="text-end">Used</th><th>Status</th></tr></thead><tbody>
     {% for r in prog.rows %}<tr><td>{{ r.name }}</td><td class="text-end">{{ r.allocated|kes }}</td><td class="text-end">{{ r.actual|kes }}</td><td class="text-end {% if r.remaining < 0 %}text-danger{% endif %}">{{ r.remaining|kes }}</td><td class="text-end">{% if r.pct is None %}no limit{% else %}{{ r.pct }}%{% endif %}</td>
     <td><span class="badge text-bg-{{ r.color }}">{% if r.status == 'over' %}Over budget{% elif r.status == 'warning' %}Near limit{% else %}On track{% endif %}</span></td></tr>{% endfor %}
     <tr class="fw-bold"><td>Total</td><td class="text-end">{{ prog.total_allocated|kes }}</td><td class="text-end">{{ prog.total_actual|kes }}</td><td class="text-end">{{ prog.remaining|kes }}</td><td class="text-end">{% if prog.pct is None %}—{% else %}{{ prog.pct }}%{% endif %}</td><td></td></tr></tbody></table></div></div>
-  {% else %}<div class="empty">No budget exists for this month. <a href="{% url 'budgets:create' %}">Create one</a>.</div>{% endif %}
+  {% else %}<div class="empty">No budget exists for {{ anchor|date:"F Y" }}. <a href="{% url 'budgets:create' %}">Create one</a>.</div>{% endif %}
 {% endif %}
+
+{% if comparison %}<div class="card mb-3"><div class="card-header">Compared with previous period ({{ comparison.start|date:"d M Y" }} to {{ comparison.end|date:"d M Y" }})</div>
+  <div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Metric</th><th class="text-end">This period</th><th class="text-end">Previous</th><th class="text-end">Change</th><th class="text-end">Change %</th></tr></thead><tbody>
+    <tr><td>Income</td><td class="text-end">{{ comparison.income.current|kes }}</td><td class="text-end">{{ comparison.income.previous|kes }}</td><td class="text-end">{{ comparison.income.delta|kes }}</td><td class="text-end">{% if comparison.income.percent is None %}—{% else %}{{ comparison.income.percent }}%{% endif %}</td></tr>
+    <tr><td>Expenses</td><td class="text-end">{{ comparison.expenses.current|kes }}</td><td class="text-end">{{ comparison.expenses.previous|kes }}</td><td class="text-end">{{ comparison.expenses.delta|kes }}</td><td class="text-end">{% if comparison.expenses.percent is None %}—{% else %}{{ comparison.expenses.percent }}%{% endif %}</td></tr>
+    <tr><td>Moved to savings</td><td class="text-end">{{ comparison.savings.current|kes }}</td><td class="text-end">{{ comparison.savings.previous|kes }}</td><td class="text-end">{{ comparison.savings.delta|kes }}</td><td class="text-end">{% if comparison.savings.percent is None %}—{% else %}{{ comparison.savings.percent }}%{% endif %}</td></tr>
+    <tr><td>Left over</td><td class="text-end">{{ comparison.net.current|kes }}</td><td class="text-end">{{ comparison.net.previous|kes }}</td><td class="text-end">{{ comparison.net.delta|kes }}</td><td class="text-end">{% if comparison.net.percent is None %}—{% else %}{{ comparison.net.percent }}%{% endif %}</td></tr>
+  </tbody></table></div></div>{% endif %}
+
+{% if recommendations %}<div class="card mb-3"><div class="card-header">Personalized recommendations</div><div class="card-body">
+  {% for tip in recommendations %}<div class="alert alert-{{ tip.level }} py-2 mb-2"><strong>{{ tip.title }}.</strong> {{ tip.text }}</div>{% endfor %}
+  <p class="small text-muted mb-0">These suggestions use your recorded data and are not professional financial advice.</p>
+</div></div>{% endif %}
 
 {% if kind == 'daily' and summary %}<div class="card mb-3 card-body"><strong>{{ summary.count }}</strong> transaction{{ summary.count|pluralize }} today{% if summary.highest %}; highest was {{ summary.highest.description }} ({{ summary.highest.amount|kes }}){% endif %}.</div>{% endif %}
 
 {% if per_day %}<div class="card mb-3"><div class="card-header">Spending per day</div><div class="table-responsive"><table class="table table-sm mb-0"><tbody>{% for d in per_day %}<tr><td>{{ d.date|date:"D d M" }}</td><td class="text-end">{{ d.total|kes }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+
+{% if per_month %}<div class="card mb-3"><div class="card-header">Monthly breakdown</div><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Month</th><th class="text-end">Income</th><th class="text-end">Expenses</th><th class="text-end">Moved to savings</th><th class="text-end">Left over</th></tr></thead><tbody>
+  {% for m in per_month %}<tr><td>{{ m.label }}</td><td class="text-end">{{ m.income|kes }}</td><td class="text-end">{{ m.expenses|kes }}</td><td class="text-end">{{ m.savings|kes }}</td><td class="text-end">{{ m.net|kes }}</td></tr>{% endfor %}
+  </tbody></table></div></div>{% endif %}
 
 {% if kind != 'savings' and kind != 'budget' %}
 <div class="row g-3">

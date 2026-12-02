@@ -34,8 +34,27 @@ and needs no credit card for its free plan. **Check Render's current free-tier t
 | `DJANGO_DEMO_ENABLED=True` | Shows **Try the demo** (public portfolio site only) |
 | `DJANGO_HSTS_SECONDS` | Starts at 3600 (1 hour). Raise to 31536000 only after HTTPS has worked for a while. |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | Needed only for a custom domain, e.g. `https://pesawise.example.com` |
+| `DJANGO_EMAIL_HOST` / `DJANGO_EMAIL_PORT` | SMTP server and port from your email provider (commonly port 587 for TLS) |
+| `DJANGO_EMAIL_HOST_USER` / `DJANGO_EMAIL_HOST_PASSWORD` | SMTP credentials; set these as secrets in the Render dashboard |
+| `DJANGO_EMAIL_USE_TLS` / `DJANGO_EMAIL_USE_SSL` | Set the option required by your provider; do not enable both |
+| `DJANGO_DEFAULT_FROM_EMAIL` | Sender address verified with your provider |
+| `DJANGO_EMAIL_BACKEND` | Optional; production defaults to SMTP, development defaults to terminal output |
+| `FINANCIAL_ASSISTANT_ENDPOINT` | Optional OpenAI-compatible endpoint you control; assistant is disabled unless set with a model |
+| `FINANCIAL_ASSISTANT_MODEL` | Model identifier configured on your private endpoint |
+| `FINANCIAL_ASSISTANT_API_KEY` | Optional endpoint credential; store only as a server-side secret |
+| `FINANCIAL_ASSISTANT_TIMEOUT` | Request timeout from 1 to 60 seconds (default 20) |
+
+Add these email settings to the Render service's environment in its dashboard, using the SMTP details and verified sender address
+from your chosen email provider. Do not put credentials in the repository. Password recovery sends the account username and a
+time-limited link for choosing a new password; it never sends the current password. For local SMTP testing, add the same settings to
+`.env` and set `DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend`; local development otherwise prints email to the terminal.
 
 The `onrender.com` hostname is allowed automatically.
+
+Configure the financial assistant only with an endpoint you operate or explicitly approve for this data. It requires HTTPS except
+for localhost development. The browser never receives the endpoint key. A user must consent each time before an aggregate,
+user-scoped financial summary and their question are sent. Transaction descriptions and account names are excluded; review the
+endpoint's data retention and access controls before enabling it.
 
 ## Custom domain
 Add the domain in the Render dashboard, create the DNS record Render shows you, and wait for the certificate to be issued.
@@ -47,7 +66,7 @@ You can also run `python manage.py purge_demo` on a schedule if your host offers
 
 ## Before real users enter real data
 This setup is for a **portfolio demo**. Before real students use it: use a paid or backed-up database, encrypt sensitive fields, add a
-privacy notice with consent and a "delete my data" button, configure real email (SMTP) for password resets, and check Kenya's Data
+privacy notice with consent and a "delete my data" button, configure and test a real email (SMTP) provider for password resets, and check Kenya's Data
 Protection Act 2019 obligations. Keep the demo banner visible so visitors do not enter real information.
 
 ## Troubleshooting

@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from core.forms import DATE_WIDGET, UserModelForm, style_fields
 from core.models import Category
+from wallets.models import MoneyAccount
 
 from .models import Expense
 
@@ -18,13 +19,16 @@ class ExpenseForm(UserModelForm):
 
     class Meta:
         model = Expense
-        fields = ["amount", "description", "category", "expense_date", "payment_method", "is_planned", "notes"]
+        fields = ["amount", "description", "category", "expense_date", "account", "payment_method", "is_planned", "notes"]
         widgets = {"expense_date": DATE_WIDGET(), "notes": forms.Textarea(attrs={"rows": 2})}
-        labels = {"expense_date": "Date", "amount": "Amount spent (KSh)"}
+        labels = {"expense_date": "Date", "amount": "Amount spent (KSh)", "account": "Paid from"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["category"].queryset = Category.objects.visible_to(self.user).of_type(Category.EXPENSE)
+        self.fields["account"].queryset = MoneyAccount.objects.filter(user=self.user)
+        if self.fields["account"].queryset.exists() and not self.instance.pk:
+            self.fields["account"].required = True
         self.fields["amount"].widget.attrs.update({"step": "0.01", "min": "0.01", "inputmode": "decimal"})
         self.fields["expense_date"].widget.attrs["max"] = timezone.localdate().isoformat()
         self.fields["description"].widget.attrs["placeholder"] = "e.g. Lunch at the canteen"
@@ -45,6 +49,7 @@ class ExpenseForm(UserModelForm):
             recent = Expense.objects.filter(
                 user=self.user, amount=cleaned.get("amount"), description=cleaned.get("description"),
                 category=cleaned.get("category"), expense_date=cleaned.get("expense_date"),
+                account=cleaned.get("account"),
                 created_at__gte=timezone.now() - timedelta(seconds=10))
             if recent.exists():
                 raise forms.ValidationError(
