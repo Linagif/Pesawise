@@ -6,7 +6,7 @@ Produces
   static/img/logo-light.webp   full logo, transparent background, for LIGHT backgrounds
   static/img/logo-dark.webp    same, with the lettering recoloured so it is readable on DARK backgrounds
   static/img/logo-emblem.webp  the symbol only (square, transparent)
-  static/pwa/*.png             app icons: 192, 512, maskable 512, Apple touch icon, favicon
+  static/pwa/*.png             app icons use the full logo; favicon uses the emblem
 The artwork has a soft grey-white background. It is removed per pixel: each edge pixel's colour is taken from the nearest solid logo
 pixel and only its coverage is estimated, so there is no pale halo on dark backgrounds.
 """
@@ -110,8 +110,7 @@ def emblem_square(emblem_rgba, size, scale):
     return clean_alpha(canvas)
 
 
-def plate_icon(emblem_rgba, size, scale, rounded=True):
-    """App icon: the emblem on the brand dark green."""
+def _icon_plate(size, rounded):
     big = 4
     s = size * big
     plate = Image.new("RGBA", (s, s), (0, 0, 0, 0))
@@ -120,7 +119,25 @@ def plate_icon(emblem_rgba, size, scale, rounded=True):
         d.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.22), fill=INK + (255,))
     else:
         d.rectangle([0, 0, s, s], fill=INK + (255,))
+    return plate
+
+
+def plate_icon(emblem_rgba, size, scale, rounded=True):
+    """App icon: the emblem on the brand dark green."""
+    s = size * 4
+    plate = _icon_plate(size, rounded)
     plate.alpha_composite(emblem_square(emblem_rgba, s, scale))
+    return plate.resize((size, size), Image.LANCZOS)
+
+
+def plate_logo_icon(logo_rgba, size, scale, rounded=True):
+    """App icon: the full dashboard logo on the brand dark green."""
+    s = size * 4
+    plate = _icon_plate(size, rounded)
+    artwork = Image.fromarray(logo_rgba, "RGBA")
+    k = s * scale / max(artwork.size)
+    artwork = artwork.resize((round(artwork.width * k), round(artwork.height * k)), Image.LANCZOS)
+    plate.alpha_composite(artwork, ((s - artwork.width) // 2, (s - artwork.height) // 2))
     return plate.resize((size, size), Image.LANCZOS)
 
 
@@ -139,17 +156,19 @@ def main():
     word = (lab > 0) & ~emblem_mask
     dark[word & ~navy_mask, :3] = DARK_PESA
     dark[navy_mask, :3] = DARK_WISE
-    save_webp(to_width(trim(dark), FULL_WIDTH), IMG / "logo-dark.webp")
+    dark_logo = to_width(trim(dark), FULL_WIDTH)
+    save_webp(dark_logo, IMG / "logo-dark.webp")
 
     only_emblem = rgba.copy()
     only_emblem[~emblem_mask, 3] = 0
     emblem = trim(only_emblem, pad=4)
     save_webp(emblem_square(emblem, 256, 0.94), IMG / "logo-emblem.webp")
 
-    plate_icon(emblem, 192, 0.64).save(PWA / "icon-192.png", optimize=True)
-    plate_icon(emblem, 512, 0.64).save(PWA / "icon-512.png", optimize=True)
-    plate_icon(emblem, 512, 0.52, rounded=False).save(PWA / "icon-maskable-512.png", optimize=True)   # content inside the 80% safe zone
-    plate_icon(emblem, 180, 0.64, rounded=False).save(PWA / "apple-touch-icon.png", optimize=True)
+    app_logo = trim(np.asarray(dark_logo))
+    plate_logo_icon(app_logo, 192, 0.78).save(PWA / "icon-192.png", optimize=True)
+    plate_logo_icon(app_logo, 512, 0.78).save(PWA / "icon-512.png", optimize=True)
+    plate_logo_icon(app_logo, 512, 0.78, rounded=False).save(PWA / "icon-maskable-512.png", optimize=True)
+    plate_logo_icon(app_logo, 180, 0.78, rounded=False).save(PWA / "apple-touch-icon.png", optimize=True)
     plate_icon(emblem, 32, 0.72).save(PWA / "favicon-32.png", optimize=True)
     print("brand files written to", IMG, "and", PWA)
 

@@ -119,7 +119,21 @@ class IconFileTests(TestCase):
                            "apple-touch-icon.png": 180, "favicon-32.png": 32}.items():
             self.assertEqual(Image.open(PWA / name).size, (size, size), name)
 
-    def test_maskable_icon_keeps_the_emblem_inside_the_safe_zone(self):
+    def test_app_icons_show_the_dashboard_wordmark(self):
+        for name in ("icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"):
+            im = Image.open(PWA / name).convert("RGBA")
+            background = Image.new("RGBA", im.size, SIDEBAR_GREEN + (255,))
+            background.alpha_composite(im)
+            points = [
+                (index % im.width, index // im.width)
+                for index, (r, g, b, _) in enumerate(background.getdata())
+                if abs(r - 11) + abs(g - 46) + abs(b - 36) > 24
+            ]
+            left, right = min(x for x, _ in points), max(x for x, _ in points)
+            top, bottom = min(y for _, y in points), max(y for _, y in points)
+            self.assertGreater((right - left) / (bottom - top), 3.0, name)
+
+    def test_maskable_icon_keeps_the_wordmark_inside_the_safe_zone(self):
         """Android crops maskable icons to a circle; everything important must be inside the central 80%."""
         im = Image.open(PWA / "icon-maskable-512.png").convert("RGB")
         farthest, found = 0.0, False
@@ -128,7 +142,7 @@ class IconFileTests(TestCase):
                 y, x = divmod(index, im.width)
                 farthest = max(farthest, math.hypot(y - 256, x - 256))
                 found = True
-        self.assertTrue(found)                                                                # the emblem is actually there
+        self.assertTrue(found)                                                                # the logo is actually there
         self.assertLessEqual(farthest, 0.40 * 512, f"content reaches radius {farthest:.0f}px")
 
     def test_maskable_and_apple_icons_are_full_bleed(self):
