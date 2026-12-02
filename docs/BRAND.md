@@ -12,8 +12,8 @@ python tools/make_brand.py
 | `static/img/logo-light.webp` | Full logo for **light** backgrounds (sign-in pages in light mode, PDF reports, README on GitHub light theme) |
 | `static/img/logo-dark.webp` | Same logo with the lettering recoloured for **dark** backgrounds (sidebar, sign-in pages in dark mode, README on GitHub dark theme) |
 | `static/img/logo-emblem.webp` | The symbol only |
-| `static/pwa/icon-192.png`, `icon-512.png` | App icons (emblem on the brand green, rounded) |
-| `static/pwa/icon-maskable-512.png` | Full-bleed Android icon; the emblem stays inside the central 80% safe zone |
+| `static/pwa/icon-192.png`, `icon-512.png` | Rounded app icons with the full dashboard logo |
+| `static/pwa/icon-maskable-512.png` | Full-bleed Android icon; the logo stays inside the central 80% safe zone |
 | `static/pwa/apple-touch-icon.png`, `favicon-32.png` | iPhone home-screen icon and browser tab icon |
 
 ## Why two logo files
